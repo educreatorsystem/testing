@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Digital SK Sungai Tiram</title>
+  <meta name="description" content="Pusat Pengurusan dan Informasi Sekolah Bersepadu Sesi Akademik 2027" />
+  <meta name="theme-color" content="#1e1038" />
+  <link rel="icon" type="image/png" href="https://iili.io/oRqubxR.md.png" />
+  <link rel="apple-touch-icon" href="https://iili.io/oRqubxR.md.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SKST Digital" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+
+  <!-- React & Babel CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Prop-types & Recharts CDN -->
+  <script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+  <script src="https://unpkg.com/recharts@2.13.0/umd/Recharts.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body class="bg-[#070b1a] text-white overflow-x-hidden">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+    const {
+      ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell,
+      XAxis, YAxis, CartesianGrid, Tooltip, Legend, AreaChart, Area
+    } = window.Recharts || {};
+
+    // Komponen pembungkus ikon Lucide untuk HTML tunggal
+    const makeIcon = (name) => ({ className = '', strokeWidth = 2, ...props }) => {
+      const ref = React.useRef(null);
+      useEffect(() => {
+        if (!ref.current || !window.lucide) return;
+        const iconNode = window.lucide.icons?.[name];
+        if (!iconNode) return;
+        ref.current.innerHTML = '';
+        const svg = window.lucide.createElement(iconNode);
+        svg.setAttribute('class', className);
+        svg.setAttribute('stroke-width', String(strokeWidth));
+        ref.current.appendChild(svg);
+      }, [className, strokeWidth]);
+      return <span ref={ref} className="inline-flex items-center justify-center shrink-0" {...props} />;
+    };
+
+    const LayoutDashboard = makeIcon('LayoutDashboard');
+    const Users = makeIcon('Users');
+    const GraduationCap = makeIcon('GraduationCap');
+    const BookOpen = makeIcon('BookOpen');
+    const ShieldAlert = makeIcon('ShieldAlert');
+    const Trophy = makeIcon('Trophy');
+    const ClipboardCheck = makeIcon('ClipboardCheck');
+    const Award = makeIcon('Award');
+    const BarChart3 = makeIcon('BarChart3');
+    const CalendarIcon = makeIcon('Calendar');
+    const Megaphone = makeIcon('Megaphone');
+    const FolderOpen = makeIcon('FolderOpen');
+    const Link2 = makeIcon('Link2');
+    const Settings = makeIcon('Settings');
+    const X = makeIcon('X');
+    const ChevronLeft = makeIcon('ChevronLeft');
+    const ChevronRight = makeIcon('ChevronRight');
+    const Sun = makeIcon('Sun');
+    const Moon = makeIcon('Moon');
+    const Search = makeIcon('Search');
+    const Download = makeIcon('Download');
+    const RefreshCw = makeIcon('RefreshCw');
+    const Plus = makeIcon('Plus');
+    const Trash2 = makeIcon('Trash2');
+    const ExternalLink = makeIcon('ExternalLink');
+    const Clock = makeIcon('Clock');
+    const MapPin = makeIcon('MapPin');
+    const CheckCircle2 = makeIcon('CheckCircle2');
+    const Info = makeIcon('Info');
+    const ArrowLeft = makeIcon('ArrowLeft');
+    const Database = makeIcon('Database');
+    const FileSpreadsheet = makeIcon('FileSpreadsheet');
+    const Lock = makeIcon('Lock');
+    const Eye = makeIcon('Eye');
+    const Sparkles = makeIcon('Sparkles');
+    const TrendingUp = makeIcon('TrendingUp');
+    const UserCheck = makeIcon('UserCheck');
+    const Volume2 = makeIcon('Volume2');
+    const VolumeX = makeIcon('VolumeX');
+
+    // ============================================================================
+    // KONFIGURASI SEKOLAH
+    // ============================================================================
+    const SCHOOL_CONFIG = {
+      name: 'SEKOLAH KEBANGSAAN SUNGAI TIRAM',
+      shortName: 'SK SUNGAI TIRAM',
+      session: '2027',
+      logoUrl: 'https://iili.io/oRqubxR.md.png',
+      schoolPhotoUrl: '515439429_1528333785018169_4157651526135666927_n.jpg',
+      sheetsApiUrl: '',
+      publicCsvUrls: { murid: '', guru: '', takwim: '', pengumuman: '' },
+      googleDriveFolderId: '',
+      isDemoModeDefault: true
+    };
+
+    // ============================================================================
+    // DATA DEMONSTRASI
+    // ============================================================================
+    const DEMO_DATA = {
+      stats: {
+        murid: 642,
+        guru: 48,
+        kelas: 24,
+        kehadiranHariIni: 96.4,
+        aktivitiBulanIni: 12,
+        pengumumanTerkini: 5
+      },
+      kehadiranBulanan: [
+        { bulan: 'Jan', peratus: 95.2 }, { bulan: 'Feb', peratus: 96.1 },
+        { bulan: 'Mac', peratus: 94.8 }, { bulan: 'Apr', peratus: 95.9 },
+        { bulan: 'Mei', peratus: 96.5 }, { bulan: 'Jun', peratus: 94.2 },
+        { bulan: 'Jul', peratus: 96.8 }, { bulan: 'Ogos', peratus: 97.1 },
+        { bulan: 'Sep', peratus: 95.7 }, { bulan: 'Okt', peratus: 96.3 },
+        { bulan: 'Nov', peratus: 95.0 }, { bulan: 'Dis', peratus: 96.4 }
+      ],
+      muridMengikutTahun: [
+        { tahun: 'Tahun 1', jumlah: 108, lelaki: 56, perempuan: 52 },
+        { tahun: 'Tahun 2', jumlah: 112, lelaki: 58, perempuan: 54 },
+        { tahun: 'Tahun 3', jumlah: 105, lelaki: 50, perempuan: 55 },
+        { tahun: 'Tahun 4', jumlah: 110, lelaki: 57, perempuan: 53 },
+        { tahun: 'Tahun 5', jumlah: 104, lelaki: 51, perempuan: 53 },
+        { tahun: 'Tahun 6', jumlah: 103, lelaki: 52, perempuan: 51 }
+      ],
+      jantina: [
+        { name: 'Lelaki', value: 324, color: '#0ea5e9' },
+        { name: 'Perempuan', value: 318, color: '#ec4899' }
+      ],
+      pbdTP: [
+        { tahap: 'TP1', jumlah: 8, color: '#ef4444' },
+        { tahap: 'TP2', jumlah: 24, color: '#f97316' },
+        { tahap: 'TP3', jumlah: 115, color: '#eab308' },
+        { tahap: 'TP4', jumlah: 210, color: '#3b82f6' },
+        { tahap: 'TP5', jumlah: 195, color: '#06b6d4' },
+        { tahap: 'TP6', jumlah: 90, color: '#10b981' }
+      ],
+      pbdSubjek: [
+        { subjek: 'BM', capai: 94, cemerlang: 45 },
+        { subjek: 'BI', capai: 88, cemerlang: 38 },
+        { subjek: 'Matematik', capai: 85, cemerlang: 32 },
+        { subjek: 'Sains', capai: 91, cemerlang: 40 },
+        { subjek: 'PAI/PM', capai: 96, cemerlang: 58 },
+        { subjek: 'Sejarah', capai: 92, cemerlang: 42 }
+      ],
+      kokurikulum: [
+        { nama: 'Unit Beruniform', ahli: 315, kehadiran: 94, color: '#0f172a' },
+        { nama: 'Kelab & Persatuan', ahli: 315, kehadiran: 92, color: '#0891b2' },
+        { nama: 'Sukan & Permainan', ahli: 315, kehadiran: 96, color: '#0ea5e9' }
+      ],
+      senaraiMurid: [
+        { id: 'M001', nama: 'Ahmad Daniel bin Mohd Razak', tahun: 'Tahun 6', kelas: '6 Bestari', jantina: 'L', kehadiran: 98.5 },
+        { id: 'M002', nama: 'Nurul Aisyah binti Ismail', tahun: 'Tahun 6', kelas: '6 Bestari', jantina: 'P', kehadiran: 99.0 },
+        { id: 'M003', nama: 'Muhammad Hafiz bin Azman', tahun: 'Tahun 5', kelas: '5 Arif', jantina: 'L', kehadiran: 95.2 },
+        { id: 'M004', nama: 'Siti Sarah binti Abdullah', tahun: 'Tahun 5', kelas: '5 Arif', jantina: 'P', kehadiran: 97.4 },
+        { id: 'M005', nama: 'Harith Iskandar bin Kamal', tahun: 'Tahun 4', kelas: '4 Cekap', jantina: 'L', kehadiran: 94.0 },
+        { id: 'M006', nama: 'Puteri Balqis binti Zulkifli', tahun: 'Tahun 4', kelas: '4 Cekap', jantina: 'P', kehadiran: 98.1 },
+        { id: 'M007', nama: 'Kavinesh A/L Subramaniam', tahun: 'Tahun 3', kelas: '3 Dinamik', jantina: 'L', kehadiran: 96.5 },
+        { id: 'M008', nama: 'Chong Mei Ling', tahun: 'Tahun 2', kelas: '2 Efisien', jantina: 'P', kehadiran: 99.2 },
+        { id: 'M009', nama: 'Adam Mikael bin Faizal', tahun: 'Tahun 1', kelas: '1 Amanah', jantina: 'L', kehadiran: 95.8 },
+        { id: 'M010', nama: 'Hannah Sofia binti Yusof', tahun: 'Tahun 1', kelas: '1 Amanah', jantina: 'P', kehadiran: 97.0 }
+      ],
+      senaraiGuru: [
+        { id: 'G01', nama: 'En. Mohd Farid bin Hassan', jawatan: 'Guru Besar', bidang: 'Pentadbiran', kelas: 'Pentadbiran' },
+        { id: 'G02', nama: 'Pn. Hjh. Aminah binti Othman', jawatan: 'GPK Pentadbiran', bidang: 'Bahasa Melayu', kelas: '6 Bestari' },
+        { id: 'G03', nama: 'En. Zainal Abidin bin Ramli', jawatan: 'GPK HEM', bidang: 'Pendidikan Islam', kelas: '5 Arif' },
+        { id: 'G04', nama: 'Pn. Norazlinda binti Karim', jawatan: 'GPK Kokurikulum', bidang: 'Matematik', kelas: '6 Cemerlang' },
+        { id: 'G05', nama: 'En. Suresh Kumar A/L Raja', jawatan: 'Ketua Panitia BI', bidang: 'Bahasa Inggeris', kelas: '5 Bestari, 6 Bestari' },
+        { id: 'G06', nama: 'Pn. Tan Siew Chin', jawatan: 'Ketua Panitia Sains', bidang: 'Sains', kelas: '4 Arif, 5 Arif' },
+        { id: 'G07', nama: 'Cik Nurul Izzah binti Saad', jawatan: 'Guru Penyelaras PBD', bidang: 'Bahasa Melayu', kelas: '3 Dinamik, 4 Cekap' },
+        { id: 'G08', nama: 'En. Khairul Anwar bin Majid', jawatan: 'Setiausaha Sukan', bidang: 'PJK & Kokurikulum', kelas: 'Semua Kelas Tahap 2' }
+      ],
+      aktivitiTakwim: [
+        { id: 1, tarikh: '2027-01-04', tajuk: 'Hari Pertama Persekolahan Sesi 2027', kategori: 'Pentadbiran', lokasi: 'Tapak Perhimpunan', status: 'Akan Datang', deskripsi: 'Majlis sambutan murid dan sesi suai kenal Tahun 1 bersama ibu bapa.' },
+        { id: 2, tarikh: '2027-01-12', tajuk: 'Mesyuarat Agung Unit Kokurikulum', kategori: 'Kokurikulum', lokasi: 'Dewan Sri Tiram', status: 'Akan Datang', deskripsi: 'Pelantikan AJK murid bagi semua Unit Beruniform, Kelab dan Sukan.' },
+        { id: 3, tarikh: '2027-01-18', tajuk: 'Bengkel Pemantapan PBD Guru', kategori: 'Kurikulum', lokasi: 'Bilik Gerakan', status: 'Akan Datang', deskripsi: 'Penyelarasan instrumen dan pelaporan Tahap Penguasaan TP1-TP6.' },
+        { id: 4, tarikh: '2027-01-25', tajuk: 'Program Ziarah Cakna & Ponteng Sifar', kategori: 'HEM', lokasi: 'Sekitar Kampung Sungai Tiram', status: 'Dirancang', deskripsi: 'Lawatan ke rumah murid terpilih bagi memantapkan kehadiran.' },
+        { id: 5, tarikh: '2027-02-01', tajuk: 'Cuti Hari Wilayah / Perayaan', kategori: 'Cuti dan Perayaan', lokasi: 'Seluruh Sekolah', status: 'Disahkan', deskripsi: 'Cuti umum mengikut takwim rasmi KPM.' },
+        { id: 6, tarikh: '2027-02-10', tajuk: 'Kejohanan Merentas Desa Peringkat Sekolah', kategori: 'Program Khas Sekolah', lokasi: 'Padang SK Sungai Tiram', status: 'Akan Datang', deskripsi: 'Acara tahunan melibatkan semua murid Tahap 2.' }
+      ],
+      pengumuman: [
+        { id: 1, tajuk: 'Taklimat Orientasi Murid Tahun 1 Sesi 2027', tarikh: '15 Dis 2026', ringkasan: 'Ibu bapa murid Tahun 1 dijemput hadir ke Dewan Sri Tiram pada jam 8.30 pagi untuk sesi pendaftaran dan taklimat.', kandungan: 'Ibu bapa murid Tahun 1 Sesi Akademik 2027 dijemput hadir pada hari Isnin, 28 Disember 2026 jam 8.30 pagi di Dewan Sri Tiram. Sila bawa salinan sijil lahir dan borang maklumat murid yang lengkap.' },
+        { id: 2, tajuk: 'Pengisian Data Kehadiran Awal Sesi', tarikh: '16 Dis 2026', ringkasan: 'Semua guru kelas diminta mengemaskini rekod murid dalam sistem APDM dan Google Sheets sekolah.', kandungan: 'Mohon kerjasama semua guru kelas untuk menyemak senarai nama murid mengikut kelas masing-masing sebelum 30 Disember 2026.' },
+        { id: 3, tajuk: 'Jadual Waktu Persekolahan Sesi 2027', tarikh: '17 Dis 2026', ringkasan: 'Jadual waktu versi 1.0 boleh dimuat turun di Pusat Dokumen sekolah.', kandungan: 'Jadual waktu guru dan kelas telah dimuktamadkan. Sebarang pertukaran hendaklah dirujuk kepada GPK Pentadbiran.' }
+      ],
+      pautanSistem: [
+        { id: 'L1', nama: 'Google Drive Sekolah', kategori: 'Penyimpanan', deskripsi: 'Repositori dokumen rasmi, minit mesyuarat dan bahan PdP.', url: 'https://drive.google.com', ikon: 'FolderOpen' },
+        { id: 'L2', nama: 'Sistem PBD (idMe)', kategori: 'Akademik', deskripsi: 'Perekodan dan pelaporan Pentaksiran Bilik Darjah.', url: 'https://idme.moe.gov.my', ikon: 'ClipboardCheck' },
+        { id: 'L3', nama: 'Sistem PAJSK', kategori: 'Kokurikulum', deskripsi: 'Pentaksiran Aktiviti Jasmani, Sukan & Kokurikulum.', url: 'https://pajsk.moe.gov.my', ikon: 'Award' },
+        { id: 'L4', nama: 'Sistem Kokurikulum', kategori: 'Kokurikulum', deskripsi: 'Rekod kehadiran mingguan dan laporan aktiviti unit.', url: '#', ikon: 'Trophy' },
+        { id: 'L5', nama: 'Sistem Analisis Markah', kategori: 'Akademik', deskripsi: 'Dashboard analisis pencapaian ujian dan peperiksaan.', url: '#', ikon: 'BarChart3' },
+        { id: 'L6', nama: 'Sistem Kehadiran (APDM)', kategori: 'HEM', deskripsi: 'Aplikasi Pangkalan Data Murid dan e-Kehadiran.', url: 'https://apdm.moe.gov.my', ikon: 'UserCheck' },
+        { id: 'L7', nama: 'DELIMa KPM', kategori: 'Pembelajaran', deskripsi: 'Digital Educational Learning Initiative Malaysia.', url: 'https://d2.delima.edu.my', ikon: 'BookOpen' },
+        { id: 'L8', nama: 'Pusat Sumber Digital', kategori: 'Sumber', deskripsi: 'Katalog buku digital, NILAM dan bahan bacaan.', url: '#', ikon: 'GraduationCap' }
+      ]
+    };
+
+    const KATEGORI_COLORS = {
+      'Kurikulum': 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+      'HEM': 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+      'Kokurikulum': 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+      'Pentadbiran': 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+      'Cuti dan Perayaan': 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+      'Program Khas Sekolah': 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+    };
+
+    const MENU_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard Utama', icon: LayoutDashboard },
+      { id: 'murid', label: 'Pengurusan Murid', icon: Users },
+      { id: 'guru', label: 'Pengurusan Guru', icon: GraduationCap },
+      { id: 'akademik', label: 'Akademik & Kurikulum', icon: BookOpen },
+      { id: 'hem', label: 'Hal Ehwal Murid (HEM)', icon: ShieldAlert },
+      { id: 'kokurikulum', label: 'Kokurikulum', icon: Trophy },
+      { id: 'pbd', label: 'Pentaksiran (PBD)', icon: ClipboardCheck },
+      { id: 'pajsk', label: 'PAJSK', icon: Award },
+      { id: 'analisis', label: 'Analisis Prestasi', icon: BarChart3 },
+      { id: 'takwim', label: 'Takwim Sekolah', icon: CalendarIcon },
+      { id: 'pengumuman', label: 'Pengumuman', icon: Megaphone },
+      { id: 'dokumen', label: 'Pusat Dokumen', icon: FolderOpen },
+      { id: 'pautan', label: 'Pautan Sistem', icon: Link2 },
+      { id: 'tetapan', label: 'Tetapan', icon: Settings }
+    ];
+
+    const ICON_MAP = { FolderOpen, ClipboardCheck, Award, Trophy, BarChart3, UserCheck, BookOpen, GraduationCap, Link2 };
+
+    const AnimatedCardAsset = ({ id }) => {
+      const APPLE_ICON_META = {
+        dashboard:   { Icon: LayoutDashboard, bg: 'from-[#f59e0b] via-[#ea580c] to-[#9a3412]', glow: 'rgba(249,115,22,0.45)' },
+        murid:       { Icon: Users,           bg: 'from-[#38bdf8] via-[#2563eb] to-[#1e3a8a]', glow: 'rgba(59,130,246,0.45)' },
+        guru:        { Icon: GraduationCap,   bg: 'from-[#c084fc] via-[#9333ea] to-[#581c87]', glow: 'rgba(147,51,234,0.45)' },
+        akademik:    { Icon: BookOpen,        bg: 'from-[#34d399] via-[#059669] to-[#064e3b]', glow: 'rgba(16,185,129,0.45)' },
+        hem:         { Icon: ShieldAlert,     bg: 'from-[#fb7185] via-[#e11d48] to-[#881337]', glow: 'rgba(225,29,72,0.45)' },
+        kokurikulum: { Icon: Trophy,          bg: 'from-[#fde047] via-[#f59e0b] to-[#b45309]', glow: 'rgba(245,158,11,0.45)' },
+        pbd:         { Icon: ClipboardCheck,  bg: 'from-[#22d3ee] via-[#0891b2] to-[#164e63]', glow: 'rgba(6,182,212,0.45)' },
+        pajsk:       { Icon: Award,           bg: 'from-[#fcd34d] via-[#d97706] to-[#78350f]', glow: 'rgba(217,119,6,0.45)' },
+        analisis:    { Icon: BarChart3,       bg: 'from-[#818cf8] via-[#4f46e5] to-[#312e81]', glow: 'rgba(99,102,241,0.45)' },
+        takwim:      { Icon: CalendarIcon,    bg: 'from-[#f43f5e] via-[#be123c] to-[#4c0519]', glow: 'rgba(244,63,94,0.45)' },
+        pengumuman:  { Icon: Megaphone,       bg: 'from-[#fb923c] via-[#db2777] to-[#701a75]', glow: 'rgba(219,39,119,0.45)' },
+        dokumen:     { Icon: FolderOpen,      bg: 'from-[#60a5fa] via-[#0284c7] to-[#0c4a6e]', glow: 'rgba(14,165,233,0.45)' },
+        pautan:      { Icon: Link2,           bg: 'from-[#a78bfa] via-[#6366f1] to-[#3730a3]', glow: 'rgba(129,140,248,0.45)' },
+        tetapan:     { Icon: Settings,        bg: 'from-[#94a3b8] via-[#475569] to-[#1e293b]', glow: 'rgba(148,163,184,0.42)' }
+      };
+
+      const meta = APPLE_ICON_META[id] || APPLE_ICON_META.tetapan;
+      const IconComp = meta.Icon;
+
+      return (
+        <div
+          className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-[24px] sm:rounded-[28px] bg-gradient-to-br ${meta.bg} flex items-center justify-center overflow-hidden border border-white/30`}
+          style={{
+            boxShadow: `0 16px 32px rgba(0,0,0,0.45), 0 0 24px ${meta.glow}, inset 0 1.5px 2px rgba(255,255,255,0.6), inset 0 -2px 4px rgba(0,0,0,0.25)`
+          }}
+        >
+          <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 to-white/0 pointer-events-none" />
+          <div className="absolute inset-[3px] rounded-[21px] sm:rounded-[25px] border border-white/15 pointer-events-none" />
+          <IconComp
+            className="relative z-10 w-10 h-10 sm:w-12 sm:h-12 text-white drop-shadow-[0_4px_8px_rgba(0,0,0,0.3)]"
+            strokeWidth={2}
+          />
+        </div>
+      );
+    };
+
+    function App() {
+      const [showWelcome, setShowWelcome] = useState(true);
+      const [isEnteringDashboard, setIsEnteringDashboard] = useState(false);
+      const [activeTab, setActiveTab] = useState('home');
+      const [darkMode, setDarkMode] = useState(false);
+      const [demoMode, setDemoMode] = useState(SCHOOL_CONFIG.isDemoModeDefault);
+      const [isLoading, setIsLoading] = useState(false);
+      const [isNavigating, setIsNavigating] = useState(false);
+      const [navTargetLabel, setNavTargetLabel] = useState('');
+      const [currentTime, setCurrentTime] = useState(new Date());
+      const [toast, setToast] = useState(null);
+
+      const [carouselIndex, setCarouselIndex] = useState(0);
+      const [touchStartX, setTouchStartX] = useState(null);
+      const [soundEnabled, setSoundEnabled] = useState(true);
+      const [viewMode, setViewMode] = useState('carousel');
+      const [cardTilt, setCardTilt] = useState({ x: 0, y: 0, glareX: 50, glareY: 50 });
+      const [commandOpen, setCommandOpen] = useState(false);
+      const [commandQuery, setCommandQuery] = useState('');
+      const [visitorCount, setVisitorCount] = useState(1248);
+      const totalMenu = MENU_ITEMS.length;
+
+      useEffect(() => {
+        try {
+          const storageKey = 'skst_visitor_count_v1';
+          const sessionKey = 'skst_visitor_counted';
+          const saved = parseInt(localStorage.getItem(storageKey) || '1248', 10);
+          if (!sessionStorage.getItem(sessionKey)) {
+            const nextCount = (isNaN(saved) ? 1248 : saved) + 1;
+            localStorage.setItem(storageKey, String(nextCount));
+            sessionStorage.setItem(sessionKey, '1');
+            setVisitorCount(nextCount);
+          } else {
+            setVisitorCount(isNaN(saved) ? 1248 : saved);
+          }
+        } catch (_) {
+          setVisitorCount(1248);
+        }
+      }, []);
+
+      const playTickSound = () => {
+        if (!soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(280, ctx.currentTime + 0.045);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.05);
+        } catch (_) {}
+      };
+
+      const playPremiumClick = (variant = 'tap') => {
+        if (!soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+
+          if (variant === 'portal') {
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + i * 0.055);
+              gain.gain.setValueAtTime(0.0001, now + i * 0.055);
+              gain.gain.exponentialRampToValueAtTime(0.055, now + i * 0.055 + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.45);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + i * 0.055);
+              osc.stop(now + i * 0.055 + 0.48);
+            });
+            return;
+          }
+
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc1.type = 'sine';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(880, now);
+          osc1.frequency.exponentialRampToValueAtTime(440, now + 0.055);
+          osc2.frequency.setValueAtTime(1320, now);
+          osc2.frequency.exponentialRampToValueAtTime(660, now + 0.035);
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.065);
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(ctx.destination);
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.07);
+          osc2.stop(now + 0.045);
+        } catch (_) {}
+      };
+
+      useEffect(() => {
+        const onGlobalClick = (e) => {
+          if (!soundEnabled) return;
+          const btn = e.target.closest('button, a');
+          if (!btn || btn.dataset.noClickSound === 'true') return;
+          playPremiumClick('tap');
+        };
+        document.addEventListener('click', onGlobalClick, true);
+        return () => document.removeEventListener('click', onGlobalClick, true);
+      }, [soundEnabled]);
+
+      const rotateCarousel = (dir) => {
+        playTickSound();
+        setCarouselIndex((prev) => prev + dir);
+      };
+
+      const getModuleBadge = (id) => {
+        if (!demoMode) return null;
+        const map = {
+          dashboard: `${DEMO_DATA.stats.kehadiranHariIni}% Hadir`,
+          murid: `${DEMO_DATA.stats.murid} Murid`,
+          guru: `${DEMO_DATA.stats.guru} Guru`,
+          akademik: `${DEMO_DATA.stats.kelas} Kelas`,
+          hem: `${DEMO_DATA.stats.kehadiranHariIni}%`,
+          kokurikulum: '3 Unit',
+          pbd: 'TP1–TP6',
+          pajsk: 'Aktif',
+          analisis: '12 Bulan',
+          takwim: `${takwimList.length} Aktiviti`,
+          pengumuman: `${pengumumanList.length} Baru`,
+          dokumen: 'Drive',
+          pautan: `${pautanList.length} Sistem`,
+          tetapan: 'Mod Demo'
+        };
+        return map[id] || null;
+      };
+
+      const handleCenterTiltMove = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width;
+        const py = (e.clientY - rect.top) / rect.height;
+        setCardTilt({ x: (0.5 - py) * 14, y: (px - 0.5) * 14, glareX: px * 100, glareY: py * 100 });
+      };
+
+      const handleCenterTiltLeave = () => {
+        setCardTilt({ x: 0, y: 0, glareX: 50, glareY: 50 });
+      };
+
+      const handleCarouselTouchStart = (e) => {
+        setTouchStartX(e.touches ? e.touches[0].clientX : e.clientX);
+      };
+
+      const handleCarouselTouchEnd = (e) => {
+        if (touchStartX === null) return;
+        const endX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+        const diff = endX - touchStartX;
+        if (Math.abs(diff) > 40) rotateCarousel(diff > 0 ? -1 : 1);
+        setTouchStartX(null);
+      };
+
+      const [pautanList, setPautanList] = useState(DEMO_DATA.pautanSistem);
+      const [pengumumanList] = useState(DEMO_DATA.pengumuman);
+      const [takwimList] = useState(DEMO_DATA.aktivitiTakwim);
+
+      const [selectedModal, setSelectedModal] = useState(null);
+      const [searchMurid, setSearchMurid] = useState('');
+      const [filterTahunMurid, setFilterTahunMurid] = useState('Semua');
+      const [searchGuru, setSearchGuru] = useState('');
+      const [filterBidangGuru, setFilterBidangGuru] = useState('Semua');
+      const [takwimView, setTakwimView] = useState('senarai');
+      const [newLinkForm, setNewLinkForm] = useState({ nama: '', kategori: 'Akademik', deskripsi: '', url: '' });
+      const [showAddLink, setShowAddLink] = useState(false);
+
+      useEffect(() => {
+        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+        return () => clearInterval(timer);
+      }, []);
+
+      useEffect(() => {
+        const onKeyDown = (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            setCommandOpen((prev) => !prev);
+            return;
+          }
+          if (e.key === 'Escape') {
+            setCommandOpen(false);
+            setSelectedModal(null);
+            return;
+          }
+          if (commandOpen || selectedModal || activeTab !== 'home') return;
+          if (e.key === 'ArrowLeft') { e.preventDefault(); rotateCarousel(-1); }
+          else if (e.key === 'ArrowRight') { e.preventDefault(); rotateCarousel(1); }
+          else if (e.key === 'Enter') {
+            e.preventDefault();
+            const activeIdx = ((carouselIndex % totalMenu) + totalMenu) % totalMenu;
+            handleNavigate(MENU_ITEMS[activeIdx].id);
+          }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [commandOpen, selectedModal, activeTab, carouselIndex, soundEnabled]);
+
+      const formatMYT = (date) => {
+        try {
+          return date.toLocaleTimeString('ms-MY', {
+            timeZone: 'Asia/Kuala_Lumpur',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+          });
+        } catch (_) {
+          return date.toLocaleTimeString();
+        }
+      };
+
+      const getSmartGreeting = (date) => {
+        const hour = date.getHours();
+        if (hour >= 5 && hour < 12) return 'Selamat Pagi';
+        if (hour >= 12 && hour < 15) return 'Selamat Tengah Hari';
+        if (hour >= 15 && hour < 19) return 'Selamat Petang';
+        return 'Selamat Malam';
+      };
+
+      const formatFullDateMY = (date) => {
+        try {
+          return date.toLocaleDateString('ms-MY', {
+            timeZone: 'Asia/Kuala_Lumpur',
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+          });
+        } catch (_) {
+          return date.toDateString();
+        }
+      };
+
+      const showToast = (msg, type = 'info') => {
+        setToast({ msg, type });
+        setTimeout(() => setToast(null), 3000);
+      };
+
+      const handleRefreshData = () => {
+        setIsLoading(true);
+        setTimeout(() => {
+          setIsLoading(false);
+          showToast('Data dashboard telah disegar semula.', 'success');
+        }, 700);
+      };
+
+      const handleNavigate = (tabId) => {
+        if (tabId === activeTab) return;
+        setNavTargetLabel(tabId === 'home' ? 'Menu Utama' : (MENU_ITEMS.find(m => m.id === tabId)?.label || 'Memuatkan...'));
+        setIsNavigating(true);
+        setTimeout(() => {
+          setActiveTab(tabId);
+          setIsNavigating(false);
+        }, 350);
+      };
+
+      const filteredMurid = useMemo(() => {
+        if (!demoMode) return [];
+        return DEMO_DATA.senaraiMurid.filter(m => {
+          const matchName = m.nama.toLowerCase().includes(searchMurid.toLowerCase()) || m.kelas.toLowerCase().includes(searchMurid.toLowerCase());
+          const matchTahun = filterTahunMurid === 'Semua' || m.tahun === filterTahunMurid;
+          return matchName && matchTahun;
+        });
+      }, [searchMurid, filterTahunMurid, demoMode]);
+
+      const filteredGuru = useMemo(() => {
+        if (!demoMode) return [];
+        return DEMO_DATA.senaraiGuru.filter(g => {
+          const matchName = g.nama.toLowerCase().includes(searchGuru.toLowerCase()) || g.jawatan.toLowerCase().includes(searchGuru.toLowerCase());
+          const matchBidang = filterBidangGuru === 'Semua' || g.bidang === filterBidangGuru;
+          return matchName && matchBidang;
+        });
+      }, [searchGuru, filterBidangGuru, demoMode]);
+
+      const handleExportCSV = () => {
+        if (!demoMode) { showToast('Tiada data sebenar untuk dieksport.', 'warning'); return; }
+        const headers = ['ID', 'Nama Murid', 'Tahun', 'Kelas', 'Jantina', 'Kehadiran (%)'];
+        const rows = filteredMurid.map(m => [m.id, `"${m.nama}"`, m.tahun, m.kelas, m.jantina, m.kehadiran]);
+        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+        const link = document.createElement('a');
+        link.setAttribute('href', encodeURI(csvContent));
+        link.setAttribute('download', `Senarai_Murid_SK_Sungai_Tiram_${SCHOOL_CONFIG.session}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Fail CSV senarai murid telah dimuat turun.', 'success');
+      };
+
+      const handleAddLink = (e) => {
+        e.preventDefault();
+        if (!newLinkForm.nama || !newLinkForm.url) return;
+        setPautanList([{ id: `L${Date.now()}`, ...newLinkForm, ikon: 'Link2' }, ...pautanList]);
+        setNewLinkForm({ nama: '', kategori: 'Akademik', deskripsi: '', url: '' });
+        setShowAddLink(false);
+        showToast('Pautan sistem baharu telah ditambah.', 'success');
+      };
+
+      const handleDeleteLink = (id) => {
+        setPautanList(pautanList.filter(item => item.id !== id));
+        showToast('Pautan sistem telah dipadam.', 'info');
+      };
+
+      const EmptyDataState = ({ title = 'Belum ada data disambungkan' }) => (
+        <div className="flex flex-col items-center justify-center p-10 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-center">
+          <Database className="w-12 h-12 text-cyan-500 mb-3 opacity-80" />
+          <h3 className="text-lg font-semibold text-slate-800 dark:text-white">{title}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mt-1 mb-4">
+            Sila sambungkan URL Google Sheets atau Google Apps Script di menu Tetapan, atau aktifkan Mod Demonstrasi untuk melihat paparan penuh.
+          </p>
+          <button onClick={() => setDemoMode(true)} className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-sm font-medium transition">
+            Aktifkan Mod Demonstrasi
+          </button>
+        </div>
+      );
+
+      const renderDashboard = () => (
+        <div className="space-y-6">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0f172a] via-[#1e3a8a] to-[#0891b2] bg-[length:200%_200%] animate-gradient-x p-6 sm:p-8 text-white shadow-xl transition-all duration-500">
+            <img
+              src={SCHOOL_CONFIG.schoolPhotoUrl}
+              alt="Bangunan SK Sungai Tiram"
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-25 mix-blend-luminosity pointer-events-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0f172a]/90 via-[#1e3a8a]/75 to-[#0891b2]/70 pointer-events-none"></div>
+            <div className="relative z-10 flex flex-col md:flex-row items-center gap-6 justify-between">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center shrink-0 animate-float">
+                  <img src={SCHOOL_CONFIG.logoUrl} alt="Lencana SK Sungai Tiram" className="max-w-full max-h-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)]" />
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/20 border border-cyan-300/30 text-cyan-100 text-xs font-medium mb-2 backdrop-blur-sm">
+                    <Sparkles className="w-3.5 h-3.5 animate-pulse" /> SESI AKADEMIK {SCHOOL_CONFIG.session}
+                    {demoMode && <span className="ml-1 px-1.5 py-0.5 bg-amber-400 text-slate-900 rounded font-bold text-[10px]">MOD DEMO</span>}
+                  </div>
+                  <h2 className="text-xl sm:text-3xl font-bold tracking-tight">SELAMAT DATANG KE DASHBOARD DIGITAL {SCHOOL_CONFIG.shortName}</h2>
+                  <p className="text-cyan-100/90 mt-1 text-sm sm:text-base">Pusat Pengurusan dan Informasi Sekolah Bersepadu</p>
+                </div>
+              </div>
+              <div className="hidden lg:flex flex-col items-end gap-2">
+                <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 text-right">
+                  <p className="text-xs text-cyan-200 uppercase tracking-wider">Status Sistem</p>
+                  <p className="font-semibold flex items-center justify-end gap-2 mt-0.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    {demoMode ? 'Mod Demonstrasi Aktif' : 'Bersedia untuk Integrasi'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            {[
+              { label: 'Jumlah Murid', value: demoMode ? DEMO_DATA.stats.murid : 'Belum ada data', icon: Users, color: 'text-blue-600 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-400', tab: 'murid' },
+              { label: 'Jumlah Guru', value: demoMode ? DEMO_DATA.stats.guru : 'Belum ada data', icon: GraduationCap, color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 dark:text-indigo-400', tab: 'guru' },
+              { label: 'Jumlah Kelas', value: demoMode ? DEMO_DATA.stats.kelas : 'Belum ada data', icon: BookOpen, color: 'text-cyan-600 bg-cyan-50 dark:bg-cyan-900/30 dark:text-cyan-400', tab: 'akademik' },
+              { label: 'Kehadiran Hari Ini', value: demoMode ? `${DEMO_DATA.stats.kehadiranHariIni}%` : 'Belum ada data', icon: UserCheck, color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 dark:text-emerald-400', tab: 'hem' },
+              { label: 'Aktiviti Bulan Ini', value: demoMode ? DEMO_DATA.stats.aktivitiBulanIni : 'Belum ada data', icon: CalendarIcon, color: 'text-purple-600 bg-purple-50 dark:bg-purple-900/30 dark:text-purple-400', tab: 'takwim' },
+              { label: 'Pengumuman', value: demoMode ? DEMO_DATA.stats.pengumumanTerkini : 'Belum ada data', icon: Megaphone, color: 'text-amber-600 bg-amber-50 dark:bg-amber-900/30 dark:text-amber-400', tab: 'pengumuman' }
+            ].map((stat, idx) => {
+              const Icon = stat.icon;
+              return (
+                <button
+                  key={idx}
+                  onClick={() => handleNavigate(stat.tab)}
+                  className="group text-left bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/60 hover:border-cyan-400 hover:shadow-md transition-all duration-300 hover:-translate-y-0.5"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div className={`p-2.5 rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 ${stat.color}`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                  </div>
+                  <p className="text-2xl font-bold text-slate-800 dark:text-white tracking-tight">{stat.value}</p>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">{stat.label}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {!demoMode ? <EmptyDataState /> : (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700/60">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="font-semibold text-slate-800 dark:text-white">Graf Kehadiran Murid Bulanan (%)</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Data Demonstrasi Sesi {SCHOOL_CONFIG.session}</p>
+                  </div>
+                  <TrendingUp className="w-5 h-5 text-cyan-500" />
+                </div>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={DEMO_DATA.kehadiranBulanan}>
+                      <defs>
+                        <linearGradient id="colorKehadiran" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#0891b2" stopOpacity={0.3}/>
+                          <stop offset="95%" stopColor="#0891b2" stopOpacity={0}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <XAxis dataKey="bulan" tick={{ fontSize: 12 }} />
+                      <YAxis domain={[90, 100]} tick={{ fontSize: 12 }} />
+                      <Tooltip />
+                      <Area type="monotone" dataKey="peratus" stroke="#0891b2" strokeWidth={2.5} fillOpacity={1} fill="url(#colorKehadiran)" name="Kehadiran (%)" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700/60">
+                <h3 className="font-semibold text-slate-800 dark:text-white mb-1">Peratus Murid Lelaki & Perempuan</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Taburan keseluruhan (Demo)</p>
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={DEMO_DATA.jantina} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={5}>
+                        {DEMO_DATA.jantina.map((entry, idx) => <Cell key={idx} fill={entry.color} />)}
+                      </Pie>
+                      <Tooltip />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700/60">
+                <h3 className="font-semibold text-slate-800 dark:text-white mb-1">Bilangan Murid Mengikut Tahun</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Pecahan Lelaki dan Perempuan</p>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={DEMO_DATA.muridMengikutTahun}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <XAxis dataKey="tahun" tick={{ fontSize: 12 }} />
+                      <YAxis tick={{ fontSize: 12 }} />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="lelaki" fill="#0ea5e9" radius={[4, 4, 0, 0]} name="Lelaki" />
+                      <Bar dataKey="perempuan" fill="#ec4899" radius={[4, 4, 0, 0]} name="Perempuan" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700/60">
+                <h3 className="font-semibold text-slate-800 dark:text-white mb-1">Prestasi PBD (TP1 - TP6)</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Ringkasan penguasaan murid</p>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={DEMO_DATA.pbdTP} layout="vertical">
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                      <XAxis type="number" tick={{ fontSize: 12 }} />
+                      <YAxis dataKey="tahap" type="category" tick={{ fontSize: 12 }} width={40} />
+                      <Tooltip />
+                      <Bar dataKey="jumlah" radius={[0, 6, 6, 0]} name="Bil. Murid">
+                        {DEMO_DATA.pbdTP.map((entry, idx) => <Cell key={idx} fill={entry.color} />)}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700/60">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-slate-800 dark:text-white flex items-center gap-2">
+                  <CalendarIcon className="w-5 h-5 text-cyan-600" /> Aktiviti Akan Datang
+                </h3>
+                <button onClick={() => handleNavigate('takwim')} className="text-xs font-medium text-cyan-600 hover:underline">Lihat Semua</button>
+              </div>
+              <div className="space-y-3">
+                {(demoMode ? takwimList.slice(0, 4) : []).map(act => (
+                  <div key={act.id} onClick={() => setSelectedModal({ type: 'aktiviti', data: act })} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/40 hover:bg-cyan-50/60 dark:hover:bg-slate-700 cursor-pointer transition border border-slate-100 dark:border-slate-700">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h4 className="font-medium text-slate-800 dark:text-white text-sm">{act.tajuk}</h4>
+                        <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                          <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {act.tarikh}</span>
+                          <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {act.lokasi}</span>
+                        </div>
+                      </div>
+                      <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full border shrink-0 ${KATEGORI_COLORS[act.kategori] || KATEGORI_COLORS.Pentadbiran}`}>
+                        {act.kategori}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                {!demoMode && <p className="text-sm text-slate-400 text-center py-6">Belum ada data aktiviti.</p>}
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700/60">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-slate-800 dark:text-white flex items-center gap-2">
+                  <Megaphone className="w-5 h-5 text-amber-500" /> Pengumuman Terkini
+                </h3>
+                <button onClick={() => handleNavigate('pengumuman')} className="text-xs font-medium text-cyan-600 hover:underline">Lihat Semua</button>
+              </div>
+              <div className="space-y-3">
+                {(demoMode ? pengumumanList : []).map(item => (
+                  <div key={item.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-100 dark:border-slate-700">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <h4 className="font-semibold text-slate-800 dark:text-white text-sm">{item.tajuk}</h4>
+                      <span className="text-[11px] text-slate-400 shrink-0">{item.tarikh}</span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{item.ringkasan}</p>
+                    <button onClick={() => setSelectedModal({ type: 'pengumuman', data: item })} className="mt-2 text-xs font-semibold text-cyan-600 hover:text-cyan-700">
+                      Lihat selanjutnya →
+                    </button>
+                  </div>
+                ))}
+                {!demoMode && <p className="text-sm text-slate-400 text-center py-6">Belum ada pengumuman.</p>}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
+      const renderPengurusanMurid = () => (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+            <div>
+              <h2 className="text-xl font-bold text-slate-800 dark:text-white">Pengurusan Murid</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Sedia untuk integrasi Google Sheets (Mod Demo: {demoMode ? 'Aktif' : 'Tutup'})</p>
+            </div>
+            <button onClick={handleExportCSV} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition shadow-sm">
+              <Download className="w-4 h-4" /> Eksport CSV
+            </button>
+          </div>
+          {!demoMode ? <EmptyDataState /> : (
+            <>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input type="text" placeholder="Cari nama murid atau kelas..." value={searchMurid} onChange={e => setSearchMurid(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-cyan-500 outline-none" />
+                </div>
+                <select value={filterTahunMurid} onChange={e => setFilterTahunMurid(e.target.value)}
+                  className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                  <option value="Semua">Semua Tahun</option>
+                  {['Tahun 1','Tahun 2','Tahun 3','Tahun 4','Tahun 5','Tahun 6'].map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                        <th className="p-4 font-semibold">ID</th>
+                        <th className="p-4 font-semibold">Nama Murid</th>
+                        <th className="p-4 font-semibold">Tahun</th>
+                        <th className="p-4 font-semibold">Kelas</th>
+                        <th className="p-4 font-semibold">Jantina</th>
+                        <th className="p-4 font-semibold">Kehadiran (%)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+                      {filteredMurid.map(m => (
+                        <tr key={m.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                          <td className="p-4 font-mono text-xs text-slate-500">{m.id}</td>
+                          <td className="p-4 font-medium text-slate-800 dark:text-white">{m.nama}</td>
+                          <td className="p-4 text-slate-600 dark:text-slate-300">{m.tahun}</td>
+                          <td className="p-4 text-slate-600 dark:text-slate-300">{m.kelas}</td>
+                          <td className="p-4">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${m.jantina === 'L' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'}`}>
+                              {m.jantina === 'L' ? 'Lelaki' : 'Perempuan'}
+                            </span>
+                          </td>
+                          <td className="p-4 font-semibold text-emerald-600">{m.kehadiran}%</td>
+                        </tr>
+                      ))}
+                      {filteredMurid.length === 0 && (
+                        <tr><td colSpan="6" className="p-8 text-center text-slate-400">Tiada rekod murid ditemui.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      );
+
+      const renderPengurusanGuru = () => (
+        <div className="space-y-5">
+          <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+            <h2 className="text-xl font-bold text-slate-800 dark:text-white">Direktori Guru</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Senarai pentadbir, panitia dan guru {SCHOOL_CONFIG.shortName}</p>
+          </div>
+          {!demoMode ? <EmptyDataState /> : (
+            <>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input type="text" placeholder="Cari nama atau jawatan guru..." value={searchGuru} onChange={e => setSearchGuru(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-cyan-500" />
+                </div>
+                <select value={filterBidangGuru} onChange={e => setFilterBidangGuru(e.target.value)}
+                  className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                  <option value="Semua">Semua Bidang/Panitia</option>
+                  {[...new Set(DEMO_DATA.senaraiGuru.map(g => g.bidang))].map(b => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {filteredGuru.map(g => (
+                  <div key={g.id} className="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-md transition">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-900 to-cyan-500 text-white flex items-center justify-center font-bold text-lg shrink-0">
+                        {g.nama.split(' ').slice(1, 2)[0]?.charAt(0) || 'G'}
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="font-semibold text-slate-800 dark:text-white text-sm truncate">{g.nama}</h4>
+                        <p className="text-xs text-cyan-600 dark:text-cyan-400 font-medium">{g.jawatan}</p>
+                      </div>
+                    </div>
+                    <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 pt-3 border-t border-slate-100 dark:border-slate-700">
+                      <p><span className="font-medium text-slate-400">Panitia/Bidang:</span> {g.bidang}</p>
+                      <p><span className="font-medium text-slate-400">Kelas Diajar:</span> {g.kelas}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      );
+
+      const renderAkademikPBD = () => (
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-slate-800 dark:text-white">Akademik & Pentaksiran Bilik Darjah (PBD)</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Analisis Tahap Penguasaan TP1 - TP6 & prestasi mata pelajaran</p>
+            </div>
+            <a href="https://idme.moe.gov.my" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-sm font-medium transition">
+              Buka Sistem PBD <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
+          {!demoMode ? <EmptyDataState /> : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                <h3 className="font-semibold text-slate-800 dark:text-white mb-4">Taburan TP1 hingga TP6 (Demo)</h3>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={DEMO_DATA.pbdTP} dataKey="jumlah" nameKey="tahap" cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={3}>
+                        {DEMO_DATA.pbdTP.map((entry, idx) => <Cell key={idx} fill={entry.color} />)}
+                      </Pie>
+                      <Tooltip />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+              <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                <h3 className="font-semibold text-slate-800 dark:text-white mb-4">Analisis Mengikut Mata Pelajaran (%)</h3>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={DEMO_DATA.pbdSubjek}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="subjek" tick={{ fontSize: 12 }} />
+                      <YAxis tick={{ fontSize: 12 }} />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="capai" fill="#0891b2" radius={[4, 4, 0, 0]} name="Menguasai (TP3-TP6)" />
+                      <Bar dataKey="cemerlang" fill="#10b981" radius={[4, 4, 0, 0]} name="Cemerlang (TP5-TP6)" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+
+      const renderKokurikulum = () => (
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-slate-800 dark:text-white">Kokurikulum & PAJSK</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Ringkasan Unit Beruniform, Kelab/Persatuan & Sukan/Permainan</p>
+            </div>
+            <a href="https://pajsk.moe.gov.my" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-sm font-medium transition">
+              Buka Sistem PAJSK <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
+          {!demoMode ? <EmptyDataState /> : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {DEMO_DATA.kokurikulum.map((unit, idx) => (
+                <div key={idx} className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                  <div className="flex items-center justify-between mb-3">
+                    <Trophy className="w-6 h-6 text-cyan-600" />
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">Kehadiran {unit.kehadiran}%</span>
+                  </div>
+                  <h3 className="font-bold text-slate-800 dark:text-white text-lg">{unit.nama}</h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Jumlah Ahli Berdaftar: <strong className="text-slate-800 dark:text-white">{unit.ahli}</strong></p>
+                  <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2.5 mt-4">
+                    <div className="bg-cyan-500 h-2.5 rounded-full" style={{ width: `${unit.kehadiran}%` }}></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+
+      const renderTakwim = () => (
+        <div className="space-y-5">
+          <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-slate-800 dark:text-white">Takwim Sekolah {SCHOOL_CONFIG.session}</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Klik pada aktiviti untuk melihat butiran lengkap</p>
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
+              <button onClick={() => setTakwimView('senarai')} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${takwimView === 'senarai' ? 'bg-white dark:bg-slate-800 shadow text-cyan-600' : 'text-slate-500'}`}>Senarai</button>
+              <button onClick={() => setTakwimView('kad')} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${takwimView === 'kad' ? 'bg-white dark:bg-slate-800 shadow text-cyan-600' : 'text-slate-500'}`}>Grid Kad</button>
+            </div>
+          </div>
+          {!demoMode ? <EmptyDataState /> : (
+            <div className={takwimView === 'kad' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-3'}>
+              {takwimList.map(act => (
+                <div key={act.id} onClick={() => setSelectedModal({ type: 'aktiviti', data: act })}
+                  className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 hover:border-cyan-400 cursor-pointer transition">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${KATEGORI_COLORS[act.kategori] || KATEGORI_COLORS.Pentadbiran}`}>
+                      {act.kategori}
+                    </span>
+                    <span className="text-xs font-mono text-slate-400">{act.tarikh}</span>
+                  </div>
+                  <h4 className="font-semibold text-slate-800 dark:text-white">{act.tajuk}</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {act.lokasi}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+
+      const renderPautanSistem = () => (
+        <div className="space-y-5">
+          <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-slate-800 dark:text-white">Pusat Dokumen & Pautan Sistem</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Akses pantas ke sistem KPM, Google Drive dan platform digital sekolah</p>
+            </div>
+            <button onClick={() => setShowAddLink(!showAddLink)} className="inline-flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-sm font-medium transition">
+              <Plus className="w-4 h-4" /> Tambah Pautan
+            </button>
+          </div>
+          {showAddLink && (
+            <form onSubmit={handleAddLink} className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-cyan-200 dark:border-cyan-800 grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input required placeholder="Nama Sistem" value={newLinkForm.nama} onChange={e => setNewLinkForm({...newLinkForm, nama: e.target.value})} className="px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-900 text-sm" />
+              <input required placeholder="URL Sistem (https://...)" value={newLinkForm.url} onChange={e => setNewLinkForm({...newLinkForm, url: e.target.value})} className="px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-900 text-sm" />
+              <input placeholder="Penerangan ringkas" value={newLinkForm.deskripsi} onChange={e => setNewLinkForm({...newLinkForm, deskripsi: e.target.value})} className="px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-900 text-sm" />
+              <button type="submit" className="px-4 py-2 bg-blue-900 text-white rounded-xl text-sm font-medium hover:bg-blue-800">Simpan</button>
+            </form>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {pautanList.map(link => {
+              const IconComp = ICON_MAP[link.ikon] || Link2;
+              return (
+                <div key={link.id} className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col justify-between hover:shadow-md transition">
+                  <div>
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="p-2.5 rounded-xl bg-cyan-50 dark:bg-cyan-900/30 text-cyan-600 dark:text-cyan-400">
+                        <IconComp className="w-5 h-5" />
+                      </div>
+                      <button onClick={() => handleDeleteLink(link.id)} title="Padam pautan" className="text-slate-400 hover:text-rose-500 transition">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <h3 className="font-bold text-slate-800 dark:text-white text-sm">{link.nama}</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">{link.deskripsi}</p>
+                  </div>
+                  <a href={link.url} target="_blank" rel="noreferrer" className="w-full inline-flex items-center justify-center gap-2 py-2 bg-slate-900 dark:bg-cyan-600 hover:bg-cyan-600 text-white rounded-xl text-xs font-semibold transition">
+                    Buka Sistem <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+
+      const renderTetapan = () => (
+        <div className="max-w-3xl space-y-6">
+          <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+            <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-1">Tetapan & Integrasi Google Sheets</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">Konfigurasi sambungan backend API Google Apps Script dan mod paparan data.</p>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700">
+                <div>
+                  <h4 className="font-semibold text-sm text-slate-800 dark:text-white">Mod Demonstrasi</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Asingkan data contoh dengan jelas sebelum data sebenar disambungkan.</p>
+                </div>
+                <button onClick={() => { setDemoMode(!demoMode); showToast(`Mod Demonstrasi ${!demoMode ? 'diaktifkan' : 'dimatikan'}.`); }}
+                  className={`w-12 h-6 rounded-full transition p-1 ${demoMode ? 'bg-cyan-600' : 'bg-slate-300 dark:bg-slate-600'}`}>
+                  <div className={`w-4 h-4 rounded-full bg-white transition transform ${demoMode ? 'translate-x-6' : 'translate-x-0'}`}></div>
+                </button>
+              </div>
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-white">
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Placeholder Konfigurasi Backend
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-2">
+                  <p><strong>Google Apps Script Web App URL:</strong> {SCHOOL_CONFIG.sheetsApiUrl || <span className="text-amber-600 italic">Belum dikonfigurasi (isi di SCHOOL_CONFIG)</span>}</p>
+                  <p><strong>Google Drive Folder ID:</strong> {SCHOOL_CONFIG.googleDriveFolderId || <span className="text-amber-600 italic">Belum dikonfigurasi</span>}</p>
+                </div>
+                <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-800 dark:text-amber-200">
+                  <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+                  <p><strong>Amaran Keselamatan:</strong> Jangan letakkan kata laluan, kunci rahsia atau data peribadi sensitif murid/guru dalam kod frontend atau CSV awam. Gunakan pengesahan Google Apps Script bagi data sulit.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
+      const renderContent = () => {
+        switch (activeTab) {
+          case 'dashboard': return renderDashboard();
+          case 'murid': return renderPengurusanMurid();
+          case 'guru': return renderPengurusanGuru();
+          case 'akademik':
+          case 'pbd':
+          case 'analisis': return renderAkademikPBD();
+          case 'kokurikulum':
+          case 'pajsk': return renderKokurikulum();
+          case 'takwim': return renderTakwim();
+          case 'dokumen':
+          case 'pautan': return renderPautanSistem();
+          case 'tetapan': return renderTetapan();
+          default:
+            return (
+              <div className="space-y-5">
+                <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-800 dark:text-white">{MENU_ITEMS.find(m => m.id === activeTab)?.label}</h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Modul Bersepadu {SCHOOL_CONFIG.shortName}</p>
+                  </div>
+                  <button onClick={() => handleNavigate('dashboard')} className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-600 hover:underline">
+                    <ArrowLeft className="w-4 h-4" /> Kembali ke Dashboard
+                  </button>
+                </div>
+                {renderDashboard()}
+              </div>
+            );
+        }
+      };
+
+      return (
+        <div className={darkMode ? 'dark' : ''}>
+          <style>{`
+            @keyframes blob { 0% { transform: translate(0px, 0px) scale(1); } 33% { transform: translate(30px, -40px) scale(1.08); } 66% { transform: translate(-20px, 20px) scale(0.95); } 100% { transform: translate(0px, 0px) scale(1); } }
+            @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
+            @keyframes gradient-x { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+            @keyframes bg-flow { 0% { background-position: 0% 50%; } 25% { background-position: 50% 100%; } 50% { background-position: 100% 50%; } 75% { background-position: 50% 0%; } 100% { background-position: 0% 50%; } }
+            @keyframes fade-in-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes gold-shimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
+            @keyframes marquee-scroll { 0% { transform: translateX(0%); } 100% { transform: translateX(-50%); } }
+            @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+            @keyframes sparkle-float { 0%, 100% { transform: translateY(0px) scale(0.8); opacity: 0.25; } 50% { transform: translateY(-18px) scale(1.2); opacity: 0.9; } }
+            @keyframes welcome-exit { 0% { opacity: 1; transform: scale(1); filter: blur(0px); } 100% { opacity: 0; transform: scale(1.18); filter: blur(12px); } }
+            @keyframes portal-flash { 0% { opacity: 0; transform: scale(0.2); } 40% { opacity: 0.95; transform: scale(1.2); } 100% { opacity: 0; transform: scale(2.8); } }
+            @keyframes carousel-entrance { 0% { opacity: 0; transform: scale(0.86) translateY(36px); filter: blur(8px); } 60% { opacity: 1; transform: scale(1.02) translateY(-4px); filter: blur(0px); } 100% { opacity: 1; transform: scale(1) translateY(0px); filter: blur(0px); } }
+            .animate-marquee { display: flex; width: max-content; animation: marquee-scroll 30s linear infinite; }
+            .animate-marquee:hover { animation-play-state: paused; }
+            .animate-spin-slow { animation: spin-slow 8s linear infinite; }
+            .animate-sparkle-float { animation: sparkle-float 5.5s ease-in-out infinite; }
+            .animate-gold-shimmer { background: linear-gradient(90deg, #b45309 0%, #fde047 22%, #fffbeb 48%, #f59e0b 72%, #b45309 100%); background-size: 200% auto; color: transparent; -webkit-background-clip: text; background-clip: text; animation: gold-shimmer 4s linear infinite; filter: drop-shadow(0 2px 6px rgba(234, 179, 8, 0.35)); }
+            .animate-blob { animation: blob 12s infinite ease-in-out; }
+            .animation-delay-2000 { animation-delay: 2s; }
+            .animation-delay-4000 { animation-delay: 4s; }
+            .animate-float { animation: float 5s ease-in-out infinite; }
+            .animate-float-slow { animation: float 6.8s ease-in-out infinite; }
+            .animate-gradient-x { animation: gradient-x 10s ease infinite; }
+            .animate-bg-flow { background: linear-gradient(-45deg, #070b1a, #1e1038, #4c1130, #121833, #3b0a24, #090e21); background-size: 400% 400%; animation: bg-flow 16s ease infinite; }
+            .animate-bg-flow-dark { background: linear-gradient(-45deg, #040611, #140826, #2d091d, #0b1024, #260618, #050814); background-size: 400% 400%; animation: bg-flow 16s ease infinite; }
+            .glass-mirror { background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(30, 16, 56, 0.25) 50%, rgba(255, 255, 255, 0.08) 100%); backdrop-filter: blur(26px) saturate(140%); -webkit-backdrop-filter: blur(26px) saturate(140%); box-shadow: 0 20px 50px rgba(7, 11, 26, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.3), inset 0 -1px 1px rgba(255, 255, 255, 0.1); }
+            .glass-mirror-center { background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(76, 17, 48, 0.45) 50%, rgba(30, 16, 56, 0.35) 100%); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 25px 65px rgba(7, 11, 26, 0.7), inset 0 1.5px 2px rgba(255, 255, 255, 0.55), inset 0 -1.5px 2px rgba(255, 215, 0, 0.25); }
+            .animate-fade-in-up { animation: fade-in-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+            .animate-welcome-exit { animation: welcome-exit 0.65s cubic-bezier(0.7, 0, 0.84, 0) forwards; }
+            .animate-portal-flash { animation: portal-flash 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+            .animate-carousel-entrance { animation: carousel-entrance 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+            .coverflow-scene { perspective: 1200px; }
+          `}</style>
+
+          <div className={`relative min-h-screen text-slate-800 dark:text-slate-100 font-sans flex flex-col transition-colors duration-300 overflow-x-hidden ${darkMode ? 'animate-bg-flow-dark' : 'animate-bg-flow'}`}>
+            <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+              <div className="absolute -top-24 -left-24 w-[32rem] h-[32rem] bg-purple-600/25 rounded-full blur-3xl animate-blob"></div>
+              <div className="absolute top-1/3 -right-24 w-[32rem] h-[32rem] bg-rose-700/25 rounded-full blur-3xl animate-blob animation-delay-2000"></div>
+              <div className="absolute -bottom-24 left-1/3 w-[32rem] h-[32rem] bg-blue-900/35 rounded-full blur-3xl animate-blob animation-delay-4000"></div>
+            </div>
+
+            {isNavigating && (
+              <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#0f172a]/70 backdrop-blur-md">
+                <div className="relative flex items-center justify-center mb-4">
+                  <div className="w-20 h-20 rounded-full border-4 border-cyan-400/30 border-t-cyan-400 animate-spin"></div>
+                  <img src={SCHOOL_CONFIG.logoUrl} alt="Lencana" className="w-11 h-11 object-contain absolute animate-pulse drop-shadow-lg" />
+                </div>
+                <p className="text-white font-semibold text-sm tracking-wide animate-pulse">Membuka {navTargetLabel}...</p>
+              </div>
+            )}
+
+            <div className="relative z-10 flex-1 flex flex-col min-w-0">
+              {isEnteringDashboard && (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center pointer-events-none">
+                  <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-[radial-gradient(circle,rgba(253,224,71,0.95)_0%,rgba(245,158,11,0.55)_35%,rgba(147,51,234,0.25)_65%,transparent_100%)] animate-portal-flash" />
+                </div>
+              )}
+
+              {showWelcome ? (
+                <main className={`relative z-20 flex-1 min-h-screen flex flex-col items-center justify-center px-6 py-12 text-center ${isEnteringDashboard ? 'animate-welcome-exit' : 'animate-fade-in-up'}`}>
+                  <div className="relative flex items-center justify-center mb-7">
+                    <div className="absolute -inset-4 rounded-full bg-[conic-gradient(from_0deg,rgba(251,191,36,0.6),transparent_35%,rgba(192,132,252,0.6),transparent_70%,rgba(244,63,94,0.5))] blur-xl animate-spin-slow pointer-events-none" />
+                    <div className="relative w-32 h-32 sm:w-40 sm:h-40 rounded-full glass-mirror-center border border-amber-300/60 p-5 flex items-center justify-center shadow-[0_20px_60px_rgba(0,0,0,0.6)] animate-float">
+                      <img src={SCHOOL_CONFIG.logoUrl} alt="Lencana SK Sungai Tiram" className="max-w-full max-h-full object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]" />
+                    </div>
+                  </div>
+                  <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-xs font-medium text-amber-100 mb-4 shadow-sm">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+                    <span>{getSmartGreeting(currentTime)} • {formatFullDateMY(currentTime)}</span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-bold tracking-[0.25em] text-cyan-300 uppercase mb-2">Selamat Datang Ke</p>
+                  <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight animate-gold-shimmer max-w-3xl leading-tight mb-3">{SCHOOL_CONFIG.name}</h1>
+                  <p className="text-sm sm:text-base text-rose-100/85 max-w-xl mb-9 leading-relaxed">Dashboard Digital & Pusat Pengurusan Informasi Bersepadu Sesi Akademik {SCHOOL_CONFIG.session}</p>
+                  <button
+                    data-no-click-sound="true"
+                    onClick={() => {
+                      if (isEnteringDashboard) return;
+                      playPremiumClick('portal');
+                      setIsEnteringDashboard(true);
+                      setTimeout(() => { setShowWelcome(false); setIsEnteringDashboard(false); }, 620);
+                    }}
+                    className="group relative inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[#2d0a18] font-black text-sm sm:text-base tracking-wide shadow-[0_12px_35px_rgba(251,191,36,0.45)] hover:scale-105 active:scale-95 transition-all duration-300 overflow-hidden"
+                  >
+                    <span className="relative">Masuk ke Dashboard</span>
+                    <ChevronRight className="relative w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
+                  </button>
+                  <div className="mt-10 flex flex-wrap items-center justify-center gap-4 text-[11px] text-rose-100/70">
+                    <span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-cyan-300" /> {formatMYT(currentTime)}</span>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1.5"><Eye className="w-3.5 h-3.5 text-amber-300" /> {visitorCount.toLocaleString('ms-MY')} Pelawat</span>
+                  </div>
+                </main>
+              ) : (
+                <>
+                  <header className="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-white/40 dark:border-slate-800/60 px-4 sm:px-6 py-3 flex items-center justify-between gap-4 shadow-sm">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 shrink-0 flex items-center justify-center cursor-pointer" onClick={() => handleNavigate('home')}>
+                        <img src={SCHOOL_CONFIG.logoUrl} alt="Lencana" className="max-w-full max-h-full object-contain drop-shadow" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold tracking-wider text-cyan-700 dark:text-cyan-400 uppercase truncate">DASHBOARD DIGITAL SEKOLAH</p>
+                        <h1 className="text-sm sm:text-lg font-black truncate leading-tight animate-gold-shimmer tracking-wide">{SCHOOL_CONFIG.name}</h1>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">SESI AKADEMIK {SCHOOL_CONFIG.session}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                      <button onClick={() => setCommandOpen(true)} className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium">
+                        <Search className="w-4 h-4 text-cyan-600" />
+                        <span className="hidden sm:inline">Cari...</span>
+                      </button>
+                      <button onClick={() => setSoundEnabled(!soundEnabled)} className="p-2 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
+                        {soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
+                      </button>
+                      <button onClick={handleRefreshData} className="p-2 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
+                        <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-cyan-600' : 'text-slate-700 dark:text-slate-200'}`} />
+                      </button>
+                      <button onClick={() => setDarkMode(!darkMode)} className="p-2 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
+                        {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+                      </button>
+                    </div>
+                  </header>
+
+                  {activeTab === 'home' ? (
+                    <main className="flex-1 flex flex-col justify-center py-6 sm:py-10 px-4 sm:px-6 relative z-10 animate-carousel-entrance overflow-hidden">
+                      {/* Banner Berita Bergerak (Ticker / Marquee) */}
+                      {demoMode && pengumumanList.length > 0 && (
+                        <div className="max-w-[1100px] w-full mx-auto mb-5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 px-3 py-1.5 flex items-center gap-3 overflow-hidden shadow-lg">
+                          <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-[#2d0a18] text-[10px] font-black uppercase tracking-wider">
+                            <Megaphone className="w-3 h-3" /> Terkini
+                          </span>
+                          <div className="overflow-hidden flex-1">
+                            <div className="animate-marquee gap-10 text-xs text-rose-100/95 font-medium whitespace-nowrap">
+                              {[...pengumumanList, ...pengumumanList].map((p, idx) => (
+                                <button
+                                  key={`${p.id}-${idx}`}
+                                  onClick={() => setSelectedModal({ type: 'pengumuman', data: p })}
+                                  className="inline-flex items-center gap-2 hover:text-amber-300 transition"
+                                >
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+                                  <span>{p.tajuk}</span>
+                                  <span className="text-[10px] text-amber-200/70">({p.tarikh})</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="max-w-[1400px] w-full mx-auto flex flex-col items-center">
+                        <div className="text-center mb-5 sm:mb-7 flex flex-col items-center gap-2">
+                          <div className="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-[11px] font-medium text-amber-100 shadow-sm">
+                            <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+                            <span>{getSmartGreeting(currentTime)}, Warga {SCHOOL_CONFIG.shortName}</span>
+                            <span className="hidden sm:inline text-white/40">•</span>
+                            <span className="hidden sm:inline text-rose-100/90">{formatFullDateMY(currentTime)}</span>
+                          </div>
+
+                          <h2 className="text-xl sm:text-3xl font-black tracking-tight animate-gold-shimmer">
+                            {viewMode === 'carousel' ? MENU_ITEMS[((carouselIndex % totalMenu) + totalMenu) % totalMenu]?.label : 'Semua Modul Pengurusan'}
+                          </h2>
+                          <div className="inline-flex items-center p-1 rounded-full bg-white/10 border border-white/20 backdrop-blur-md shadow-inner mt-1">
+                            <button onClick={() => { playTickSound(); setViewMode('carousel'); }} className={`px-3.5 py-1 rounded-full text-[11px] font-semibold transition ${viewMode === 'carousel' ? 'bg-amber-400 text-[#2d0a18]' : 'text-rose-100/80'}`}>3D Carousel</button>
+                            <button onClick={() => { playTickSound(); setViewMode('grid'); }} className={`px-3.5 py-1 rounded-full text-[11px] font-semibold transition ${viewMode === 'grid' ? 'bg-amber-400 text-[#2d0a18]' : 'text-rose-100/80'}`}>Grid 14 Kad</button>
+                          </div>
+                        </div>
+
+                        {viewMode === 'carousel' ? (
+                          <div className="coverflow-scene relative w-full max-w-[1100px] h-[340px] sm:h-[400px] flex items-center justify-center select-none"
+                            onMouseDown={handleCarouselTouchStart} onMouseUp={handleCarouselTouchEnd}
+                            onTouchStart={handleCarouselTouchStart} onTouchEnd={handleCarouselTouchEnd}>
+                            <button onClick={(e) => { e.stopPropagation(); rotateCarousel(-1); }} className="absolute left-2 sm:left-6 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/80 dark:bg-slate-900/75 text-slate-800 dark:text-white border-2 border-white/90 shadow-xl flex items-center justify-center hover:scale-110 transition">
+                              <ChevronLeft className="w-6 h-6" />
+                            </button>
+                            <div className="relative w-full h-full flex items-center justify-center">
+                              {MENU_ITEMS.map((item, idx) => {
+                                const activeIdx = ((carouselIndex % totalMenu) + totalMenu) % totalMenu;
+                                let offset = idx - activeIdx;
+                                if (offset > totalMenu / 2) offset -= totalMenu;
+                                if (offset < -totalMenu / 2) offset += totalMenu;
+                                const absOffset = Math.abs(offset);
+                                if (absOffset > 2) return null;
+                                const isCenter = offset === 0;
+                                const translateX = offset * (absOffset === 1 ? 195 : 335);
+                                const scale = isCenter ? 1 : absOffset === 1 ? 0.82 : 0.68;
+                                const rotateY = offset === 0 ? 0 : offset < 0 ? 28 : -28;
+                                return (
+                                  <button
+                                    key={item.id}
+                                    onMouseMove={isCenter ? handleCenterTiltMove : undefined}
+                                    onMouseLeave={isCenter ? handleCenterTiltLeave : undefined}
+                                    onClick={(e) => { e.stopPropagation(); if (isCenter) handleNavigate(item.id); else { playTickSound(); setCarouselIndex(carouselIndex + offset); } }}
+                                    style={{
+                                      transform: isCenter ? `translateX(${translateX}px) scale(${scale}) rotateX(${cardTilt.x}deg) rotateY(${cardTilt.y}deg)` : `translateX(${translateX}px) scale(${scale}) rotateY(${rotateY}deg)`,
+                                      zIndex: 30 - absOffset * 10,
+                                      opacity: isCenter ? 1 : absOffset === 1 ? 0.72 : 0.42
+                                    }}
+                                    className={`absolute w-[220px] sm:w-[270px] h-[290px] sm:h-[340px] rounded-3xl overflow-hidden flex flex-col items-center justify-between p-6 text-center border transition-all duration-700 ${isCenter ? 'glass-mirror-center text-white border-amber-300/80' : 'glass-mirror text-white/90 border-white/25'}`}
+                                  >
+                                    <div className="w-full flex items-center justify-between text-[10px] font-mono font-bold">
+                                      <span className={isCenter ? 'text-amber-300' : 'text-rose-100/80'}>{String(idx + 1).padStart(2, '0')} / {totalMenu}</span>
+                                      <span className="px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-amber-200">{getModuleBadge(item.id) || 'MODUL'}</span>
+                                    </div>
+                                    <AnimatedCardAsset id={item.id} />
+                                    <div className="w-full">
+                                      <h3 className="text-sm sm:text-base font-bold leading-snug">{item.label}</h3>
+                                      {isCenter && <p className="text-[11px] text-amber-200/90 mt-1.5 font-medium flex items-center justify-center gap-1">Buka Modul <ChevronRight className="w-3.5 h-3.5" /></p>}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <button onClick={(e) => { e.stopPropagation(); rotateCarousel(1); }} className="absolute right-2 sm:right-6 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/80 dark:bg-slate-900/75 text-slate-800 dark:text-white border-2 border-white/90 shadow-xl flex items-center justify-center hover:scale-110 transition">
+                              <ChevronRight className="w-6 h-6" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="w-full max-w-[1200px] grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 animate-fade-in-up">
+                            {MENU_ITEMS.map((item, idx) => (
+                              <button key={item.id} onClick={() => handleNavigate(item.id)} className="glass-mirror rounded-3xl p-4 flex flex-col items-center justify-between gap-3 border border-white/20 hover:border-amber-300/70 transition text-center">
+                                <div className="w-full flex items-center justify-between text-[9px] font-mono text-rose-100/75">
+                                  <span>{String(idx + 1).padStart(2, '0')}</span>
+                                  <span className="px-1.5 py-0.5 rounded-full bg-white/10 text-amber-200">{getModuleBadge(item.id) || 'MODUL'}</span>
+                                </div>
+                                <div className="scale-75 -my-2"><AnimatedCardAsset id={item.id} /></div>
+                                <h3 className="text-xs font-bold text-white leading-snug">{item.label}</h3>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </main>
+                  ) : (
+                    <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto relative z-10 animate-fade-in-up">
+                      <button onClick={() => handleNavigate('home')} className="mb-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-white text-xs font-semibold shadow-sm transition">
+                        <ArrowLeft className="w-4 h-4 text-cyan-600" /> Kembali ke Menu Utama
+                      </button>
+                      {renderContent()}
+                    </main>
+                  )}
+
+                  <footer className="relative z-10 py-3 px-4 text-center text-[11px] text-rose-100/70 border-t border-white/10">
+                    © {SCHOOL_CONFIG.session} {SCHOOL_CONFIG.shortName} • Jumlah Pelawat: <strong className="text-amber-300">{visitorCount.toLocaleString('ms-MY')}</strong>
+                  </footer>
+                </>
+              )}
+            </div>
+
+            {commandOpen && (
+              <div onClick={() => setCommandOpen(false)} className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-black/60 backdrop-blur-sm">
+                <div onClick={(e) => e.stopPropagation()} className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                  <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100 dark:border-slate-800">
+                    <Search className="w-5 h-5 text-cyan-600 shrink-0" />
+                    <input autoFocus type="text" value={commandQuery} onChange={(e) => setCommandQuery(e.target.value)} placeholder="Cari modul..." className="flex-1 bg-transparent outline-none text-sm text-slate-800 dark:text-white" />
+                    <button onClick={() => setCommandOpen(false)}><X className="w-4 h-4 text-slate-500" /></button>
+                  </div>
+                  <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+                    {MENU_ITEMS.filter(m => m.label.toLowerCase().includes(commandQuery.toLowerCase())).map((m) => (
+                      <button key={m.id} onClick={() => { setCommandOpen(false); setCommandQuery(''); handleNavigate(m.id); }} className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-cyan-50 dark:hover:bg-slate-800 text-left text-sm text-slate-800 dark:text-white">
+                        <span>{m.label}</span>
+                        <span className="text-[10px] text-slate-400 uppercase">Modul</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {selectedModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                <div className="bg-white dark:bg-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-700">
+                  <div className="flex items-start justify-between gap-4 mb-4">
+                    <h3 className="font-bold text-lg text-slate-800 dark:text-white">{selectedModal.data.tajuk}</h3>
+                    <button onClick={() => setSelectedModal(null)}><X className="w-5 h-5" /></button>
+                  </div>
+                  <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300 mb-6">
+                    <p><strong>Tarikh:</strong> {selectedModal.data.tarikh}</p>
+                    {selectedModal.data.lokasi && <p><strong>Lokasi:</strong> {selectedModal.data.lokasi}</p>}
+                    <p className="pt-2 leading-relaxed">{selectedModal.data.deskripsi || selectedModal.data.kandungan}</p>
+                  </div>
+                  <button onClick={() => setSelectedModal(null)} className="w-full py-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl font-medium text-sm">Tutup</button>
+                </div>
+              </div>
+            )}
+
+            {toast && (
+              <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm shadow-xl border border-slate-700">
+                {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Info className="w-4 h-4 text-cyan-400" />}
+                <span>{toast.msg}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
